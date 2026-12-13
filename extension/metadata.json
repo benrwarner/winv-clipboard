@@ -1,0 +1,8 @@
+{
+  "uuid": "winv-clipboard@local",
+  "name": "Win+V Clipboard History",
+  "description": "Windows-style clipboard history on Super+V: pick an item to paste it, pin favourites, delete or clear the rest.",
+  "shell-version": ["48", "49", "50"],
+  "settings-schema": "org.gnome.shell.extensions.winv-clipboard",
+  "version": 1
+}

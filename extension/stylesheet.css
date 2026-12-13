@@ -1,0 +1,44 @@
+/* Windows 11 style dark flyout. St (GNOME Shell's CSS) has no custom properties, so colours repeat:
+   surface #202020, card rgba(255,255,255,0.05), hover rgba(255,255,255,0.08), accent #60cdff. */
+
+.winv-popup {
+  width: 360px;
+  padding: 12px;
+  spacing: 8px;
+  color: #ffffff;
+  background-color: rgba(32, 32, 32, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.winv-header { spacing: 8px; padding: 0 4px; }
+.winv-title { font-weight: bold; font-size: 11pt; }
+
+.winv-clear { padding: 6px 12px; border-radius: 6px; }
+
+.winv-scroll { max-height: 440px; }
+.winv-list { spacing: 6px; }
+
+.winv-item {
+  spacing: 2px;
+  padding: 2px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+}
+
+.winv-item-text { padding: 10px 12px; border-radius: 6px; }
+
+.winv-icon-btn { padding: 10px; border-radius: 6px; color: rgba(255, 255, 255, 0.75); }
+.winv-pinned { color: #60cdff; }
+
+.winv-clear:hover, .winv-item-text:hover, .winv-icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Visible keyboard focus */
+.winv-clear:focus, .winv-item-text:focus, .winv-icon-btn:focus {
+  box-shadow: inset 0 0 0 2px #60cdff;
+}
+
+.winv-empty { padding: 24px 12px; text-align: center; color: rgba(255, 255, 255, 0.75); }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.winv-clipboard" path="/org/gnome/shell/extensions/winv-clipboard/">
+    <key name="toggle-history" type="as">
+      <default><![CDATA[['<Super>v']]]></default>
+      <summary>Shortcut that opens clipboard history</summary>
+    </key>
+    <key name="pinned" type="as">
+      <default>[]</default>
+      <summary>Pinned items (kept across restarts, like Windows)</summary>
+    </key>
+  </schema>
+</schemalist>
