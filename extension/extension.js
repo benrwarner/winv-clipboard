@@ -13,6 +13,7 @@ const TERMINAL_RE = /terminal|kgx|ptyxis|console|alacritty|kitty|wezterm|tilix|t
 // Password managers (KeePassXC, Bitwarden…) tag secrets with this; never record them.
 const PASSWORD_HINT = 'x-kde-passwordManagerHint';
 const PREVIEW_CHARS = 200;
+const KEY_GAP_MS = 15;
 
 export default class WinVClipboard extends Extension {
     enable() {
@@ -43,9 +44,7 @@ export default class WinVClipboard extends Extension {
         this._close();
         Main.wm.removeKeybinding('toggle-history');
         this._selection.disconnect(this._ownerId);
-        if (this._pasteId)
-            GLib.source_remove(this._pasteId);
-        this._pasteId = 0;
+        this._cancelPaste();
         this._history = this._settings = this._selection = this._keyboard = null;
     }
 
@@ -127,6 +126,8 @@ export default class WinVClipboard extends Extension {
             label.clutter_text.line_wrap = true;
             const main = new St.Button({child: label, style_class: 'winv-item-text', can_focus: true, x_expand: true, accessible_name: preview});
             main.connect('clicked', () => this._paste(item.text));
+            // Hovering selects too, so the mouse and the arrow keys share one highlight.
+            main.connect('notify::hover', () => main.hover && main.grab_key_focus());
 
             const pin = this._iconButton('view-pin-symbolic', item.pinned ? 'Unpin' : 'Pin', () => {
                 this._history.togglePin(item);
@@ -211,23 +212,39 @@ export default class WinVClipboard extends Extension {
     _paste(text) {
         St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text);
         this._close();
-        // Give focus a moment to return to the previous window before typing Ctrl+V into it.
-        if (this._pasteId)
-            GLib.source_remove(this._pasteId);
+        this._cancelPaste();
+        // Wait for focus to return to the previous window, then type the paste shortcut into it.
         this._pasteId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
-            this._pasteId = 0;
-            this._sendPasteKeys();
+            const wmClass = global.display.focus_window?.get_wm_class() ?? '';
+            const keys = TERMINAL_RE.test(wmClass)
+                ? [Clutter.KEY_Control_L, Clutter.KEY_Shift_L, Clutter.KEY_v]
+                : [Clutter.KEY_Control_L, Clutter.KEY_v];
+            this._keySteps = [
+                ...keys.map(k => [k, Clutter.KeyState.PRESSED]),
+                ...keys.toReversed().map(k => [k, Clutter.KeyState.RELEASED]),
+            ];
+            // One key per tick like a real keypress: some apps drop synthetic keys sent in a single burst.
+            this._pasteId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, KEY_GAP_MS, () => {
+                const [key, state] = this._keySteps.shift();
+                this._keyboard.notify_keyval(GLib.get_monotonic_time(), key, state);
+                if (this._keySteps.length)
+                    return GLib.SOURCE_CONTINUE;
+                this._pasteId = 0;
+                return GLib.SOURCE_REMOVE;
+            });
             return GLib.SOURCE_REMOVE;
         });
     }
 
-    _sendPasteKeys() {
-        const wmClass = global.display.focus_window?.get_wm_class() ?? '';
-        const keys = TERMINAL_RE.test(wmClass)
-            ? [Clutter.KEY_Control_L, Clutter.KEY_Shift_L, Clutter.KEY_v]
-            : [Clutter.KEY_Control_L, Clutter.KEY_v];
-        const time = GLib.get_monotonic_time();
-        keys.forEach(k => this._keyboard.notify_keyval(time, k, Clutter.KeyState.PRESSED));
-        keys.reverse().forEach(k => this._keyboard.notify_keyval(time, k, Clutter.KeyState.RELEASED));
+    // Stop a paste in progress without leaving Ctrl or Shift held down.
+    _cancelPaste() {
+        if (this._pasteId)
+            GLib.source_remove(this._pasteId);
+        this._pasteId = 0;
+        const steps = this._keySteps ?? [];
+        const notYetPressed = new Set(steps.filter(([, s]) => s === Clutter.KeyState.PRESSED).map(([k]) => k));
+        steps.filter(([k, s]) => s === Clutter.KeyState.RELEASED && !notYetPressed.has(k))
+            .forEach(([k]) => this._keyboard.notify_keyval(GLib.get_monotonic_time(), k, Clutter.KeyState.RELEASED));
+        this._keySteps = [];
     }
 }
